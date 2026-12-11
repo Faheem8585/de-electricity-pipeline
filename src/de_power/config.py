@@ -10,7 +10,10 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# The repository root (holds dbt/ and config/). Derived from this file's
+# location for a source checkout; set DE_POWER_HOME when the package is
+# installed elsewhere (the Docker image does).
+PROJECT_ROOT = Path(os.environ.get("DE_POWER_HOME", Path(__file__).resolve().parents[2]))
 DATA_DIR = Path(os.environ.get("DE_POWER_DATA_DIR", PROJECT_ROOT / "data"))
 RAW_DIR = DATA_DIR / "raw"
 SMARD_CSV_DIR = RAW_DIR / "smard"
