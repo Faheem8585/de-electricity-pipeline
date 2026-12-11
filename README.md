@@ -397,10 +397,11 @@ What this project does not do, and what I could not verify:
   seed file.
 - **Quarter-hour to hour consistency** with SMARD's own hourly files was
   checked once, by hand, for one series over three days. It is not automated.
-- **The live pipeline workflow has not run on GitHub yet.** The CI workflow
-  (lint, tests on Python 3.11 and 3.12, pip install, Docker build) passes on
-  GitHub's runners. `pipeline.yml`, which downloads real data, has only been
-  run locally so far.
+- **CI is GitHub Actions only.** Both workflows have passed on GitHub's
+  runners: CI (lint, tests on Python 3.11 and 3.12, pip install, Docker build)
+  and one manual run of the live pipeline on 11 December 2026, which got the
+  Open-Meteo archive and passed the gate. One successful run does not show
+  how often Open-Meteo's shared rate limit will force the fallback there.
 - **Docker.** The committed Dockerfile builds in CI. I ran the full pipeline
   inside the image only in my development environment, which sits behind a
   proxy and needed an extra certificate layer that is not in the committed
