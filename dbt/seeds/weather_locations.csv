@@ -1,0 +1,4 @@
+location_key,name,latitude,longitude,purpose
+husum,Husum (North Sea coast),54.48,9.05,onshore wind belt
+kassel,Kassel (central Germany),51.31,9.48,inland wind and solar
+munich,Munich (southern Germany),48.14,11.58,southern solar

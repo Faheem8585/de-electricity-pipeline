@@ -1,0 +1,188 @@
+version: 2
+
+models:
+  - name: dim_time
+    description: >
+      One row per UTC hour in the window. hour_utc is the key. Local time
+      columns are for display only. hour_local repeats in October; use
+      hour_label_local for a unique label.
+    data_tests:
+      # The time spine itself must have 24 hours per local day, 23 and 25 on
+      # the DST days. If this fails, every model keyed on dim_time is wrong.
+      - dst_hour_count:
+          arguments:
+            column_name: hour_utc
+          config: {tags: [feed_cross]}
+    columns:
+      - name: hour_utc
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
+          - not_null: {config: {tags: [feed_cross]}}
+      - name: hour_label_local
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
+      - name: tz_abbreviation
+        data_tests:
+          - not_null: {config: {tags: [feed_cross]}}
+          - accepted_values:
+              arguments: {values: [CET, CEST]}
+              config: {tags: [feed_cross]}
+      - name: hours_in_local_day
+        data_tests:
+          - accepted_values:
+              arguments: {values: [23, 24, 25], quote: false}
+              config: {tags: [feed_cross]}
+
+  - name: dim_energy_source
+    description: Energy sources as reported by SMARD, plus grid_load (consumption).
+    columns:
+      - name: energy_source_key
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
+          - not_null: {config: {tags: [feed_cross]}}
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments: {values: [fossil, nuclear, renewable, storage, load]}
+              config: {tags: [feed_cross]}
+
+  - name: dim_region
+    description: Regions and bidding zones.
+    columns:
+      - name: region_key
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
+          - not_null: {config: {tags: [feed_cross]}}
+      - name: region_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [country, bidding_zone]}
+              config: {tags: [feed_cross]}
+
+  - name: fct_electricity_hourly
+    description: >
+      Generation by source and total consumption, MWh, one row per UTC hour,
+      region and energy source. energy_mwh is NULL when any quarter-hour in
+      the hour was missing at the source.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hour_utc, region_key, energy_source_key]
+          config: {tags: [feed_smard_all]}
+      # The DST rule on the fact, per energy source: one source with a doubled
+      # or dropped hour fails on its own.
+      - dst_hour_count:
+          name: dst_hour_count_fct_electricity_generation
+          arguments:
+            column_name: hour_utc
+            group_by_columns: [energy_source_key]
+          config: {where: "flow_type = 'generation'", tags: [feed_smard_generation]}
+      - dst_hour_count:
+          name: dst_hour_count_fct_electricity_consumption
+          arguments:
+            column_name: hour_utc
+            group_by_columns: [energy_source_key]
+          config: {where: "flow_type = 'consumption'", tags: [feed_smard_consumption]}
+    columns:
+      - name: hour_utc
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+          - relationships:
+              arguments: {to: ref('dim_time'), field: hour_utc}
+              config: {tags: [feed_smard_all]}
+      - name: region_key
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+          - relationships:
+              arguments: {to: ref('dim_region'), field: region_key}
+              config: {tags: [feed_smard_all]}
+      - name: energy_source_key
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+          - relationships:
+              arguments: {to: ref('dim_energy_source'), field: energy_source_key}
+              config: {tags: [feed_smard_all]}
+      - name: flow_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [generation, consumption]}
+              config: {tags: [feed_smard_all]}
+      - name: energy_mwh
+        data_tests:
+          - not_null:
+              name: not_null_fct_electricity_energy_mwh_generation
+              config: {where: "flow_type = 'generation'", tags: [feed_smard_generation]}
+          - not_null:
+              name: not_null_fct_electricity_energy_mwh_consumption
+              config: {where: "flow_type = 'consumption'", tags: [feed_smard_consumption]}
+          # Germany's grid load is above roughly 30 GW and below 90 GW. 200,000
+          # MWh in one hour would be a unit or parsing error (for example a
+          # thousands separator read as a decimal point, or vice versa).
+          - value_in_range:
+              arguments: {min_value: 0, max_value: 200000}
+              config: {tags: [feed_smard_all]}
+
+  - name: fct_day_ahead_price_hourly
+    description: Day-ahead price, EUR/MWh, one row per UTC hour and bidding zone. Mean of the quarter-hour prices.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hour_utc, bidding_zone_key]
+          config: {tags: [feed_smard_price]}
+      - dst_hour_count:
+          arguments:
+            column_name: hour_utc
+            group_by_columns: [bidding_zone_key]
+          config: {tags: [feed_smard_price]}
+    columns:
+      - name: hour_utc
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_price]}}
+          - relationships:
+              arguments: {to: ref('dim_time'), field: hour_utc}
+              config: {tags: [feed_smard_price]}
+      - name: bidding_zone_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_region'), field: region_key}
+              config: {tags: [feed_smard_price]}
+      - name: price_eur_mwh_mean
+        data_tests:
+          - value_in_range:
+              arguments:
+                min_value: "{{ var('price_min_eur_mwh') }}"
+                max_value: "{{ var('price_max_eur_mwh') }}"
+              config: {tags: [feed_smard_price]}
+      - name: price_eur_mwh_min
+        data_tests:
+          - value_in_range:
+              arguments:
+                min_value: "{{ var('price_min_eur_mwh') }}"
+                max_value: "{{ var('price_max_eur_mwh') }}"
+              config: {tags: [feed_smard_price]}
+      - name: price_eur_mwh_max
+        data_tests:
+          - value_in_range:
+              arguments:
+                min_value: "{{ var('price_min_eur_mwh') }}"
+                max_value: "{{ var('price_max_eur_mwh') }}"
+              config: {tags: [feed_smard_price]}
+
+  - name: mart_wind_weather_hourly
+    description: Wind and solar generation next to weather, per UTC hour, for hours with complete weather.
+    data_tests:
+      - dst_hour_count:
+          arguments:
+            column_name: hour_utc
+            window: weather
+          config: {tags: [feed_open_meteo]}
+    columns:
+      - name: hour_utc
+        data_tests:
+          - unique: {config: {tags: [feed_open_meteo]}}
+          - not_null: {config: {tags: [feed_open_meteo]}}
+      - name: locations_reporting
+        data_tests:
+          - accepted_values:
+              arguments: {values: [3], quote: false}
+              config: {tags: [feed_open_meteo]}

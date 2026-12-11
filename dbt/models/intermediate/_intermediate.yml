@@ -1,0 +1,112 @@
+version: 2
+
+models:
+  - name: int_pipeline__window
+    description: Window bounds in UTC and the local days weather covers completely.
+
+  - name: int_smard__csv_localized
+    description: >
+      CSV local times resolved to UTC. Ambiguous October times are resolved by
+      file order; non-existent March times get a NULL instant and fail the
+      not_null test below.
+    columns:
+      - name: interval_start_utc
+        description: NULL means the local time could not be resolved. Must never happen.
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+
+  - name: int_smard__intervals
+    description: All SMARD intervals from API and CSV, UTC, inside the window, one per series, origin and instant.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_key, data_origin, interval_start_utc]
+          config: {tags: [feed_smard_all]}
+
+  - name: int_smard__hourly
+    description: SMARD at hourly UTC grain. One row per series and hour.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_key, hour_utc]
+          config: {tags: [feed_smard_all]}
+      # Gap rule, per feed so a broken feed is named in the report.
+      - max_missing_hours:
+          name: max_missing_hours_smard_generation
+          arguments:
+            column_name: hour_utc
+            partition_by: series_key
+            value_column: value
+            max_missing_hours: 1
+            exception_key_column: series_key
+          config: {where: "feed = 'smard_generation'", tags: [feed_smard_generation]}
+      - max_missing_hours:
+          name: max_missing_hours_smard_consumption
+          arguments:
+            column_name: hour_utc
+            partition_by: series_key
+            value_column: value
+            max_missing_hours: 1
+            exception_key_column: series_key
+          config: {where: "feed = 'smard_consumption'", tags: [feed_smard_consumption]}
+      - max_missing_hours:
+          name: max_missing_hours_smard_price
+          arguments:
+            column_name: hour_utc
+            partition_by: series_key
+            value_column: value
+            max_missing_hours: 1
+            exception_key_column: series_key
+          config: {where: "feed = 'smard_price'", tags: [feed_smard_price]}
+    columns:
+      - name: hour_utc
+        data_tests:
+          - aligned_to_minutes:
+              arguments: {minutes: 60}
+              config: {tags: [feed_smard_all]}
+
+  - name: int_open_meteo__hourly_aligned
+    description: Weather aligned to [H, H+1h) intervals in UTC.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [location_key, hour_utc]
+          config: {tags: [feed_open_meteo]}
+      - dst_hour_count:
+          arguments:
+            column_name: hour_utc
+            group_by_columns: [location_key]
+            window: weather
+          config: {tags: [feed_open_meteo]}
+      - max_missing_hours:
+          name: max_missing_hours_open_meteo_wind_speed
+          arguments:
+            column_name: hour_utc
+            partition_by: location_key
+            value_column: wind_speed_100m_ms
+            window: weather
+          config: {tags: [feed_open_meteo]}
+      - max_missing_hours:
+          name: max_missing_hours_open_meteo_radiation
+          arguments:
+            column_name: hour_utc
+            partition_by: location_key
+            value_column: shortwave_radiation_wm2
+            window: weather
+          config: {tags: [feed_open_meteo]}
+    columns:
+      - name: wind_speed_100m_ms
+        data_tests:
+          - value_in_range:
+              arguments: {min_value: 0, max_value: 75}
+              config: {tags: [feed_open_meteo]}
+      - name: shortwave_radiation_wm2
+        data_tests:
+          - value_in_range:
+              arguments: {min_value: 0, max_value: 1400}
+              config: {tags: [feed_open_meteo]}
+      - name: temperature_2m_c
+        data_tests:
+          - value_in_range:
+              arguments: {min_value: -40, max_value: 45}
+              config: {tags: [feed_open_meteo]}

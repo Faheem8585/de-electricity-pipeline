@@ -1,0 +1,67 @@
+name: de_power
+version: "1.0.0"
+config-version: 2
+profile: de_power
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # German local time. Used only for presentation columns and for the
+  # local-day checks. Everything is stored and joined in UTC.
+  local_timezone: "Europe/Berlin"
+  # Plausible range for day-ahead prices in EUR/MWh. These are set to the
+  # SDAC harmonised minimum and maximum clearing prices as I understand them
+  # (-500 and +4000). Check them against the current SDAC rules before
+  # relying on this test for anything else.
+  price_min_eur_mwh: -500
+  price_max_eur_mwh: 4000
+
+models:
+  de_power:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+    quality:
+      +materialized: table
+      +schema: quality
+
+seeds:
+  de_power:
+    +schema: reference
+    smard_series:
+      +column_types:
+        filter_id: integer
+    energy_sources:
+      +column_types:
+        is_renewable: boolean
+        is_variable_renewable: boolean
+        can_be_negative: boolean
+    weather_locations:
+      +column_types:
+        latitude: double
+        longitude: double
+    known_source_gaps:
+      +column_types:
+        series_key: varchar
+        reason: varchar
+        first_local_date: date
+        last_local_date: date
+        reviewed_on: date
+
+data_tests:
+  de_power:
+    +severity: error

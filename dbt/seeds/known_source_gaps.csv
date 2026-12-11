@@ -1,0 +1,2 @@
+series_key,first_local_date,last_local_date,reason,reviewed_on
+day_ahead_price,2026-11-21,2026-11-21,"SMARD's quarter-hour chart_data file for DE-LU has null prices for every interval of this local day. Checked in the raw JSON. The gap is in the source, not introduced by parsing.",2026-12-11

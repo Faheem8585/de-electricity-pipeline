@@ -1,0 +1,25 @@
+version: 2
+
+seeds:
+  - name: smard_series
+    description: SMARD series catalogue. Must match SMARD_SERIES in src/de_power/config.py (a pytest checks this).
+    columns:
+      - name: series_key
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
+      - name: aggregation
+        data_tests:
+          - accepted_values:
+              arguments: {values: [sum, mean]}
+              config: {tags: [feed_cross]}
+  - name: energy_sources
+    description: Source of dim_energy_source.
+  - name: regions
+    description: Source of dim_region.
+  - name: weather_locations
+    description: Weather points. Must match WEATHER_LOCATIONS in src/de_power/config.py.
+  - name: known_source_gaps
+    description: >
+      Reviewed, accepted gaps in the source data. Each row needs a reason and a
+      review date. The gap test treats these hours as accounted for; the
+      dashboard lists every row so nothing is hidden.

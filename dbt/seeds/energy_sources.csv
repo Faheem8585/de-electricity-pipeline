@@ -1,0 +1,14 @@
+energy_source_key,name_en,name_de,category,is_renewable,is_variable_renewable,can_be_negative
+lignite,Lignite,Braunkohle,fossil,false,false,false
+hard_coal,Hard coal,Steinkohle,fossil,false,false,false
+natural_gas,Natural gas,Erdgas,fossil,false,false,false
+other_conventional,Other conventional,Sonstige Konventionelle,fossil,false,false,false
+nuclear,Nuclear,Kernenergie,nuclear,false,false,false
+wind_onshore,Wind onshore,Wind Onshore,renewable,true,true,false
+wind_offshore,Wind offshore,Wind Offshore,renewable,true,true,false
+solar,Solar PV,Photovoltaik,renewable,true,true,false
+hydro,Hydro,Wasserkraft,renewable,true,false,false
+biomass,Biomass,Biomasse,renewable,true,false,false
+other_renewable,Other renewable,Sonstige Erneuerbare,renewable,true,false,false
+pumped_storage,Pumped storage,Pumpspeicher,storage,false,false,false
+grid_load,Grid load (consumption),Netzlast,load,false,false,false

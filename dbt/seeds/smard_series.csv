@@ -1,0 +1,14 @@
+series_key,filter_id,region_key,feed,unit,aggregation,energy_source_key,flow_type
+lignite,1223,DE,smard_generation,MWh,sum,lignite,generation
+wind_offshore,1225,DE,smard_generation,MWh,sum,wind_offshore,generation
+hydro,1226,DE,smard_generation,MWh,sum,hydro,generation
+other_conventional,1227,DE,smard_generation,MWh,sum,other_conventional,generation
+other_renewable,1228,DE,smard_generation,MWh,sum,other_renewable,generation
+biomass,4066,DE,smard_generation,MWh,sum,biomass,generation
+wind_onshore,4067,DE,smard_generation,MWh,sum,wind_onshore,generation
+solar,4068,DE,smard_generation,MWh,sum,solar,generation
+hard_coal,4069,DE,smard_generation,MWh,sum,hard_coal,generation
+pumped_storage,4070,DE,smard_generation,MWh,sum,pumped_storage,generation
+natural_gas,4071,DE,smard_generation,MWh,sum,natural_gas,generation
+grid_load,410,DE,smard_consumption,MWh,sum,grid_load,consumption
+day_ahead_price,4169,DE-LU,smard_price,EUR/MWh,mean,,price

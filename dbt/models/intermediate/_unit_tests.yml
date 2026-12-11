@@ -1,0 +1,95 @@
+version: 2
+
+# dbt unit tests: fixed input rows -> expected output rows. These pin down the
+# timezone and alignment logic with hand-written fixtures, independent of
+# whatever data the last download produced.
+
+unit_tests:
+  - name: csv_localization_october_repeated_hour
+    description: >
+      FIXTURE. October DST end (25 Oct 2026). The local 02:00 hour is listed
+      twice. The first occurrence in the file is CEST (00:00 UTC), the second
+      is CET (01:00 UTC). Hours around it convert normally.
+    model: int_smard__csv_localized
+    config: {tags: [feed_smard_all]}
+    given:
+      - input: ref('stg_smard__csv_intervals')
+        rows:
+          - {source_file: f.csv, file_row: 1, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-10-25 01:00:00", value: 1, data_origin: csv}
+          - {source_file: f.csv, file_row: 2, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-10-25 02:00:00", value: 2, data_origin: csv}
+          - {source_file: f.csv, file_row: 3, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-10-25 02:00:00", value: 3, data_origin: csv}
+          - {source_file: f.csv, file_row: 4, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-10-25 03:00:00", value: 4, data_origin: csv}
+    expect:
+      rows:
+        - {file_row: 1, value: 1, is_ambiguous_local_time: false, interval_start_utc: "2026-10-24 23:00:00"}
+        - {file_row: 2, value: 2, is_ambiguous_local_time: true, interval_start_utc: "2026-10-25 00:00:00"}
+        - {file_row: 3, value: 3, is_ambiguous_local_time: true, interval_start_utc: "2026-10-25 01:00:00"}
+        - {file_row: 4, value: 4, is_ambiguous_local_time: false, interval_start_utc: "2026-10-25 02:00:00"}
+
+  - name: csv_localization_march_missing_hour
+    description: >
+      FIXTURE. March DST start (29 Mar 2026). 01:00 CET is 00:00 UTC and
+      03:00 CEST is 01:00 UTC: one UTC hour apart, nothing lost. A row at
+      02:00 local, which does not exist, must get a NULL instant (the
+      not_null test then fails the build) instead of a guessed one.
+    model: int_smard__csv_localized
+    config: {tags: [feed_smard_all]}
+    given:
+      - input: ref('stg_smard__csv_intervals')
+        rows:
+          - {source_file: f.csv, file_row: 1, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-03-29 01:00:00", value: 1, data_origin: csv}
+          - {source_file: f.csv, file_row: 2, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-03-29 02:00:00", value: 99, data_origin: csv}
+          - {source_file: f.csv, file_row: 3, series_key: solar, region_key: DE, resolution: hour, interval_start_local: "2026-03-29 03:00:00", value: 3, data_origin: csv}
+    expect:
+      rows:
+        - {file_row: 1, is_nonexistent_local_time: false, interval_start_utc: "2026-03-29 00:00:00"}
+        - {file_row: 2, is_nonexistent_local_time: true, interval_start_utc: null}
+        - {file_row: 3, is_nonexistent_local_time: false, interval_start_utc: "2026-03-29 01:00:00"}
+
+  - name: hourly_aggregation_sum_mean_and_incomplete
+    description: >
+      FIXTURE. Energy quarter-hours are summed, price quarter-hours averaged.
+      An hour with a missing quarter-hour gets a NULL value, not a partial sum.
+    model: int_smard__hourly
+    config: {tags: [feed_smard_all]}
+    given:
+      - input: ref('int_smard__intervals')
+        rows:
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 10:00:00", value: 1.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 10:15:00", value: 2.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 10:30:00", value: 3.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 10:45:00", value: 4.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 11:00:00", value: 1.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 11:15:00", value: null, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 11:30:00", value: 1.0, data_origin: api, source_file: a}
+          - {series_key: solar, region_key: DE, resolution: quarterhour, interval_start_utc: "2026-06-01 11:45:00", value: 1.0, data_origin: api, source_file: a}
+          - {series_key: day_ahead_price, region_key: DE-LU, resolution: quarterhour, interval_start_utc: "2026-06-01 10:00:00", value: 10.0, data_origin: api, source_file: b}
+          - {series_key: day_ahead_price, region_key: DE-LU, resolution: quarterhour, interval_start_utc: "2026-06-01 10:15:00", value: 20.0, data_origin: api, source_file: b}
+          - {series_key: day_ahead_price, region_key: DE-LU, resolution: quarterhour, interval_start_utc: "2026-06-01 10:30:00", value: 30.0, data_origin: api, source_file: b}
+          - {series_key: day_ahead_price, region_key: DE-LU, resolution: quarterhour, interval_start_utc: "2026-06-01 10:45:00", value: -20.0, data_origin: api, source_file: b}
+      - input: ref('smard_series')
+        format: csv
+        fixture: smard_series_fixture
+    expect:
+      rows:
+        - {series_key: solar, hour_utc: "2026-06-01 10:00:00", is_complete: true, value: 10.0, interval_min: 1.0, interval_max: 4.0}
+        - {series_key: solar, hour_utc: "2026-06-01 11:00:00", is_complete: false, value: null, interval_min: null, interval_max: null}
+        - {series_key: day_ahead_price, hour_utc: "2026-06-01 10:00:00", is_complete: true, value: 10.0, interval_min: -20.0, interval_max: 30.0}
+
+  - name: weather_alignment_shifts_radiation
+    description: >
+      FIXTURE. For hour [10:00, 11:00) UTC: wind is the mean of the 10:00 and
+      11:00 readings; radiation is the reading stamped 11:00 (preceding-hour mean).
+    model: int_open_meteo__hourly_aligned
+    config: {tags: [feed_open_meteo]}
+    given:
+      - input: ref('stg_open_meteo__hourly')
+        rows:
+          - {location_key: kassel, observed_at_utc: "2026-06-01 10:00:00", wind_speed_100m_ms: 4.0, temperature_2m_c: 20.0, shortwave_radiation_wm2: 500.0, endpoint: archive}
+          - {location_key: kassel, observed_at_utc: "2026-06-01 11:00:00", wind_speed_100m_ms: 6.0, temperature_2m_c: 22.0, shortwave_radiation_wm2: 700.0, endpoint: archive}
+      - input: ref('int_pipeline__window')
+        rows:
+          - {weather_start_local_date: "2026-06-01", weather_end_local_date: "2026-06-01"}
+    expect:
+      rows:
+        - {location_key: kassel, hour_utc: "2026-06-01 10:00:00", wind_speed_100m_ms: 5.0, temperature_2m_c: 21.0, shortwave_radiation_wm2: 700.0}

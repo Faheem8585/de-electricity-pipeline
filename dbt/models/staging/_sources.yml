@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Tables written by the Python ingestion step (src/de_power/ingest.py). Replaced on every run.
+    schema: raw
+    tables:
+      - name: smard_api_intervals
+        description: SMARD chart_data JSON rows. One row per series and quarter-hour. Timestamps are epoch milliseconds (absolute instants).
+      - name: smard_csv_intervals
+        description: Rows parsed from SMARD CSV files placed in data/raw/smard/. Timestamps are naive German local time, with the row's position in its file.
+      - name: open_meteo_hourly
+        description: Open-Meteo hourly weather per location. time_utc is ISO text in UTC (requested with timezone=GMT).
+      - name: pipeline_window
+        description: One row. The local-day window of this run and what the weather request actually obtained.
+      - name: ingest_log
+        description: One row per feed per ingest step, with status and row counts.

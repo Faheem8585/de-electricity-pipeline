@@ -1,0 +1,11 @@
+de_power:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # The CLI and the Makefile set DE_POWER_DB to an absolute path.
+      path: "{{ env_var('DE_POWER_DB', '../data/warehouse.duckdb') }}"
+      threads: 4
+      settings:
+        # Never depend on the machine's time zone. Conversions are explicit.
+        TimeZone: "UTC"

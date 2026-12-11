@@ -1,0 +1,85 @@
+version: 2
+
+# Every data test carries exactly one feed_* tag. The quality gate groups
+# results by that tag, so each source gets its own pass rate.
+#   feed_smard_generation, feed_smard_consumption, feed_smard_price,
+#   feed_smard_all (structural checks across all SMARD series),
+#   feed_open_meteo, feed_cross (dimensions and the time spine)
+
+models:
+  - name: stg_smard__api_intervals
+    description: SMARD chart_data rows, typed. interval_start_utc comes from epoch milliseconds.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [series_key, interval_start_utc]
+          config: {tags: [feed_smard_all]}
+    columns:
+      - name: series_key
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+          - relationships:
+              arguments: {to: ref('smard_series'), field: series_key}
+              config: {tags: [feed_smard_all]}
+      - name: interval_start_utc
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+          - aligned_to_minutes:
+              arguments: {minutes: 15}
+              config: {tags: [feed_smard_all]}
+      - name: resolution
+        data_tests:
+          - accepted_values:
+              arguments: {values: [quarterhour, hour]}
+              config: {tags: [feed_smard_all]}
+
+  - name: stg_smard__csv_intervals
+    description: SMARD CSV rows, typed. Times are still naive German local time.
+    columns:
+      - name: interval_start_local
+        data_tests:
+          - not_null: {config: {tags: [feed_smard_all]}}
+      - name: resolution
+        data_tests:
+          - accepted_values:
+              arguments: {values: [quarterhour, hour]}
+              config: {tags: [feed_smard_all]}
+
+  - name: stg_open_meteo__hourly
+    description: Open-Meteo hourly readings, typed, UTC.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [location_key, observed_at_utc]
+          config: {tags: [feed_open_meteo]}
+    columns:
+      - name: location_key
+        data_tests:
+          - not_null: {config: {tags: [feed_open_meteo]}}
+          - relationships:
+              arguments: {to: ref('weather_locations'), field: location_key}
+              config: {tags: [feed_open_meteo]}
+      - name: observed_at_utc
+        data_tests:
+          - not_null: {config: {tags: [feed_open_meteo]}}
+          - aligned_to_minutes:
+              arguments: {minutes: 60}
+              config: {tags: [feed_open_meteo]}
+      - name: endpoint
+        data_tests:
+          - accepted_values:
+              arguments: {values: [archive, forecast]}
+              config: {tags: [feed_open_meteo]}
+
+  - name: stg_pipeline__window
+    description: The run window (one row).
+    columns:
+      - name: start_local_date
+        data_tests:
+          - not_null: {config: {tags: [feed_cross]}}
+      - name: end_local_date
+        data_tests:
+          - not_null: {config: {tags: [feed_cross]}}
+
+  - name: stg_pipeline__ingest_log
+    description: Ingest status per feed.

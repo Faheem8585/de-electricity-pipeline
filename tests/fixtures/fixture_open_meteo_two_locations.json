@@ -1,0 +1,10 @@
+[
+  {"latitude": 54.48, "longitude": 9.05, "utc_offset_seconds": 0, "timezone": "GMT",
+   "hourly": {"time": ["2026-10-25T00:00", "2026-10-25T01:00"],
+              "temperature_2m": [8.1, 7.9], "wind_speed_100m": [11.2, 12.0],
+              "shortwave_radiation": [0.0, 0.0]}},
+  {"latitude": 51.31, "longitude": 9.48, "utc_offset_seconds": 0, "timezone": "GMT",
+   "hourly": {"time": ["2026-10-25T00:00", "2026-10-25T01:00"],
+              "temperature_2m": [6.0, 5.5], "wind_speed_100m": [5.0, null],
+              "shortwave_radiation": [0.0, 0.0]}}
+]

@@ -1,0 +1,3 @@
+region_key,name,region_type,description
+DE,Germany,country,SMARD's Germany total across the four German transmission control areas
+DE-LU,Germany/Luxembourg,bidding_zone,Day-ahead bidding zone shared by Germany and Luxembourg since 1 October 2018

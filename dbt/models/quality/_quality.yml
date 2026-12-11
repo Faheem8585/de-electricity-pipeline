@@ -1,0 +1,9 @@
+version: 2
+
+models:
+  - name: qa_series_metrics
+    description: Per-series completeness and longest missing run. Read by the quality gate and the dashboard.
+    columns:
+      - name: series_key
+        data_tests:
+          - unique: {config: {tags: [feed_cross]}}
