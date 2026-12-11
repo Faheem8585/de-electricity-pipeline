@@ -397,12 +397,14 @@ What this project does not do, and what I could not verify:
   seed file.
 - **Quarter-hour to hour consistency** with SMARD's own hourly files was
   checked once, by hand, for one series over three days. It is not automated.
-- **GitHub Actions has not run yet.** The workflow files are written, but I ran
-  each step locally, not on GitHub's runners.
-- **Docker.** I built the image and ran the full pipeline in it. The
-  development environment sits behind a proxy with its own certificate, so
-  that build needed an extra certificate layer that is not in the committed
-  Dockerfile. I have not built the committed Dockerfile on a normal network.
+- **The live pipeline workflow has not run on GitHub yet.** The CI workflow
+  (lint, tests on Python 3.11 and 3.12, pip install, Docker build) passes on
+  GitHub's runners. `pipeline.yml`, which downloads real data, has only been
+  run locally so far.
+- **Docker.** The committed Dockerfile builds in CI. I ran the full pipeline
+  inside the image only in my development environment, which sits behind a
+  proxy and needed an extra certificate layer that is not in the committed
+  Dockerfile. Running the committed image end to end has not been checked.
 - **Dashboard.** Light theme only. It is about 5 MB because the charting
   library is inlined so the page works offline.
 
